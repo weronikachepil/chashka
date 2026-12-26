@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0807">
+<meta name="description" content="Гра з питаннями на новорічний вечір">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Чашка">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<title>Питання на дні чашки</title>
+<style>
+:root{--bg:#0a0807;--milk:#f4ebdf;--dim:#a99c8e;--line:#3a302a;--cocoa:#2c1a12;--foam:#c9a88a}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:var(--bg);color:var(--milk);font:17px/1.45 "Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100svh}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--foam);outline-offset:3px}
+.screen{min-height:100svh;max-width:600px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+h1{font-size:clamp(34px,10vw,52px);line-height:1.05;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:17px;font-weight:500;margin:32px 0 10px}
+.lead{color:var(--dim);margin-top:14px;max-width:42ch}
+.main{background:var(--milk);color:#1d120c;border-radius:99px;padding:15px 28px;font-weight:500;min-height:52px}
+.main:disabled{opacity:.35;cursor:default}
+.quiet{color:var(--dim);padding:12px;min-height:46px}
+.quiet:hover{color:var(--milk)}
+
+/* start */
+.deck{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.deck input{appearance:none;width:24px;height:24px;flex:none;border:1.5px solid var(--dim);border-radius:50%;background:transparent;cursor:pointer}
+.deck input:checked{border-color:var(--milk);background:radial-gradient(circle,#6b4029 0 52%,var(--milk) 56%)}
+.deck span{flex:1}
+.deck small{display:block;color:var(--dim);font-size:15px}
+.deck b{font-weight:400;color:var(--dim)}
+.add{display:flex;gap:10px}
+.add input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--dim);border-radius:0;padding:10px 0}
+.add input::placeholder{color:var(--dim)}
+#people{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#people button{border:1px solid var(--line);border-radius:99px;padding:9px 14px;overflow-wrap:anywhere}
+#setup{padding-bottom:0}
+.start{position:sticky;bottom:0;margin-top:auto;padding:28px 0 calc(16px + env(safe-area-inset-bottom));display:grid;gap:4px;background:linear-gradient(transparent,var(--bg) 24px)}
+.mug,.bottom,.top{user-select:none;-webkit-user-select:none}
+
+/* game */
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-variant-numeric:tabular-nums}
+.top .quiet{margin-left:-12px}
+.who{text-align:center;font-size:26px;line-height:1.2;min-height:1.2em;overflow-wrap:anywhere;margin-top:12px}
+.table{flex:1;display:grid;place-items:center;padding:16px 0}
+.mug{position:relative;width:min(100%,62svh,540px);min-width:min(100%,270px);aspect-ratio:1;border-radius:50%;padding:0;container-type:inline-size;
+ background:conic-gradient(from 210deg,#8e857b,#d8cfc3 18%,#7d746b 40%,#554e48 62%,#a39a8f 82%,#8e857b);box-shadow:0 24px 70px #000}
+.mug::before{content:"";position:absolute;inset:3.2%;border-radius:50%;background:linear-gradient(160deg,#1b1512,#6d635a)}
+.drink{position:absolute;inset:6.5%;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 45% 40%,#41281b,var(--cocoa) 62%,#1a0f0a)}
+.drink svg{width:100%;height:100%;display:block;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.q{position:absolute;inset:17%;display:grid;place-items:center;text-align:center;font-size:var(--fs,6cqw);line-height:1.28;text-wrap:balance;transition:opacity .22s}
+.mug.stir .q{opacity:0}
+.bottom{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.bottom .quiet:first-child{justify-self:start}
+.bottom .quiet:last-child{justify-self:end}
+#end{justify-content:center;gap:28px}
+#end .lead{margin:0}
+#end div{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<main class="screen" id="setup">
+  <h1>Питання на дні чашки</h1>
+  <p class="lead">Відповідайте по черзі або обоє на кожне питання. Не хочеться відповідати — відкладіть його на потім.</p>
+  <h2>Про що говоримо</h2>
+  <div id="decks"></div>
+  <h2>Хто грає</h2>
+  <form class="add" id="add">
+    <input id="name" aria-label="Ім’я гравця" placeholder="Ім’я, якщо хочете чергу" maxlength="24" autocomplete="off">
+    <button class="quiet">Додати</button>
+  </form>
+  <div id="people"></div>
+  <div class="start">
+    <button class="main" id="new"></button>
+    <button class="quiet" id="resume" hidden>Продовжити минулу гру</button>
+  </div>
+</main>
+
+<main class="screen" id="game" hidden>
+  <div class="top"><button class="quiet" id="menu">Меню</button><span id="count"></span></div>
+  <p class="who" id="who"></p>
+  <div class="table">
+    <button class="mug" id="mug">
+      <span class="drink"><svg viewBox="0 0 400 400" aria-hidden="true"><g id="foam"></g></svg></span>
+      <span class="q" id="q" aria-live="polite"></span>
+    </button>
+  </div>
+  <div class="bottom">
+    <button class="quiet" id="back">Назад</button>
+    <button class="main" id="next">Далі</button>
+    <button class="quiet" id="skip">На потім</button>
+  </div>
+</main>
+
+<main class="screen" id="end" hidden>
+  <h1>Чашка порожня</h1>
+  <p class="lead">Питання закінчилися. З Новим роком! Нехай наступного буде що згадати.</p>
+  <div><button class="main" id="again">Зіграти ще раз</button><button class="quiet" id="endBack">До останнього питання</button></div>
+</main>
+
+<script>
+// Щоб додати своє питання, допишіть рядок у потрібний список.
+const DECKS = [
+ {name:"Відверте", about:"про себе, любов і цей рік", art:"tree", q:[
+  "Чи є людина, якій ти досі не кажеш чогось важливого?",
+  "Що в тобі змінилося за останній рік, хоча інші цього не помітили?",
+  "У який момент цього року тобі було по-справжньому щасливо?",
+  "За чим із минулого ти сумуєш, але нізащо не хочеш повернутися?",
+  "Що нового ти розумієш про любов останнім часом?",
+  "Якою людиною ти боїшся стати?",
+  "Що ти сподіваєшся ніколи не втратити?",
+  "Яке почуття тобі хотілося б відчувати частіше?",
+  "Який момент цього року тобі хотілося б пережити ще раз?",
+  "Яка подія змінила твоє ставлення до когось?",
+  "Що тобі хочеться вперше спробувати наступного року?",
+  "Чи є щось, що ти давно хочеш змінити, але постійно відкладаєш?",
+  "Чи є рішення, яке ти досі не можеш собі пробачити?",
+  "Якби тобі дозволили одне бажання, яке точно здійсниться, що б це було?",
+  "Яку версію себе ти залишаєш у році, що минає?",
+  "Яку розмову тобі хотілося б колись провести?"]},
+ {name:"Легке", about:"смішні випадки, пісні, дрібниці", art:"stars", q:[
+  "Чого тобі хотілося б навчитися просто заради задоволення?",
+  "Що ти робиш, коли треба швидко повернути собі гарний настрій?",
+  "Який звук тобі хотілося б чути щоранку?",
+  "Якби тобі прийшла листівка від себе через десять років, що б тобі хотілося в ній прочитати?",
+  "Який запах, звук чи смак миттєво повертає тебе в гарний спогад?",
+  "Якби в тебе було особисте свято, на честь чого воно було б і як його святкувати?",
+  "Як минув би твій цілком вільний день без жодних обов’язків?",
+  "Яке маленьке диво тобі хотілося б колись пережити?",
+  "Який день цього року тобі хотілося б прожити ще раз?",
+  "Яка пісня тепер назавжди пов’язана в тебе з цим роком?",
+  "Яка фраза чи цитата надовго застрягла в тебе в голові?",
+  "Що найнесподіваніше сталося з тобою за ці дванадцять місяців?",
+  "Який найбезглуздіший або найсмішніший випадок стався з тобою цього року?",
+  "Яку абсолютно непотрібну річ ти обожнюєш?",
+  "Яке спонтанне рішення виявилося одним із найкращих?",
+  "Яку річ ти вважаєш переоціненою, хоча майже всі її люблять?",
+  "Яка випадкова розмова з незнайомцем тобі запам’яталася?",
+  "Якби сьогоднішній вечір став сценою з фільму, яка пісня грала б на фоні?",
+  "Яка дрібниця здатна підняти тобі настрій?"]},
+ {name:"Затишне", about:"про ритуали, тишу й місця", art:"ginger", q:[
+  "Якби можна було зберегти один звук як тло для будь-якого вечора, що б це було?",
+  "Яку думку чи ідею тобі хотілося б обговорити з людиною, яка зовсім інакше дивиться на світ?",
+  "Якби всі люди на один вечір забули про поспіх, що б вони, на твою думку, робили?",
+  "Яку рису ти помічаєш у людях значно раніше, ніж зовнішність чи манеру говорити?",
+  "Якби кожна людина мала свою особливу атмосферу, якою була б твоя?",
+  "Яке зовсім звичайне заняття могло б стати твоїм маленьким ритуалом?",
+  "Що, на твою думку, людина може зрозуміти про себе лише в повній тиші?",
+  "Що ти вважаєш недооціненим задоволенням?",
+  "Якби можна було докладно вивчити одну епоху, не живучи в ній, яка б це була?",
+  "Про яке явище навколишнього світу тобі хотілося б дізнатися значно більше?",
+  "Якби можна було на тиждень опанувати будь-яке мистецтво чи ремесло, що б це було?",
+  "Що, на твою думку, робить місце затишним, навіть якщо в ньому немає нічого особливого?",
+  "Якби можна було на добу зупинити час, на що пішов би цей день?",
+  "Яке зовсім незнайоме місце тобі хотілося б дослідити без маршруту й плану?"]},
+ {name:"Уявне", about:"«а що, якби…» і довгі розмови", art:"swirl", q:[
+  "Якби можна було на один вечір опинитися всередині будь-якого твору мистецтва, що б це було?",
+  "Яка звична річ здається тобі справжнім маленьким дивом, якщо уважніше про неї подумати?",
+  "Що тобі хотілося б колись побачити на власні очі, а не на фотографіях?",
+  "Що краще: поставити одне питання будь-якій людині чи дізнатися відповідь на одне питання про світ?",
+  "Яке правило життя тобі хотілося б додати для всіх людей?",
+  "Яку здатність людського розуму ти вважаєш найдивовижнішою?",
+  "Якби кожен місяць мав власний характер, якою людиною був би грудень?",
+  "Якби твій нинішній період життя був погодою, то якою саме?",
+  "Що цікавіше: знати про людину все чи щоразу відкривати в ній щось нове?",
+  "Якби можна було на день побачити світ очима іншої людини, чий погляд був би тобі найцікавішим?",
+  "Якби тобі запропонували створити власне свято, чому чи кому воно було б присвячене?",
+  "Що робить розмову по-справжньому цікавою: незвична тема, несподівані відповіді чи сам співрозмовник?"]},
+ {name:"Душевне", about:"про близьких, вдячність і тепло", art:"candle", q:[
+  "Коли тобі востаннє було так спокійно, що нічого не хотілося змінювати?",
+  "За що тобі хочеться подякувати собі, хоч ти рідко про це говориш?",
+  "Чиї слова колись підтримали тебе так, що ти пам’ятаєш їх досі?",
+  "Які слова тобі були б потрібні в десять років?",
+  "Поруч із ким тобі не треба нікого вдавати?",
+  "Який спогад із дитинства досі тебе гріє?",
+  "Яку сімейну традицію тобі хочеться зберегти або почати?",
+  "Як ти розумієш, що тебе люблять?",
+  "Що тобі було найважче відпустити?",
+  "Від кого тобі хотілося б почути «я тобою пишаюся»?",
+  "Що востаннє зворушило тебе до сліз?",
+  "Що люди найчастіше розуміють про тебе неправильно?",
+  "Про що тобі важко просити, навіть найближчих?",
+  "Яка людина змінила твоє життя, хоча може про це й не знати?",
+  "Що допомагало тобі триматися в найважчі дні цього року?",
+  "Де ти почуваєшся вдома, окрім самого дому?",
+  "Що тобі подобається в людині навпроти тебе?",
+  "Який вчинок незнайомої людини ти пам’ятаєш досі?",
+  "Яке своє «ні» цього року ти вважаєш правильним?",
+  "Чого ти бажаєш людині, яка зараз поруч?"]},
+ {name:"Інтимне", about:"18+, про флірт, тіло й бажання", art:"heart", q:[
+  "Що в людині приваблює тебе ще до першої розмови?",
+  "Який поцілунок ти пам’ятаєш найкраще?",
+  "Який дотик тебе одразу розслабляє?",
+  "Що для тебе інтимніше: довгий погляд, розмова вночі чи дотик?",
+  "Який комплімент про твоє тіло тобі хотілося б чути частіше?",
+  "Який запах на іншій людині зводить тебе з розуму?",
+  "Що допомагає тобі почуватися бажаною людиною?",
+  "Як ти фліртуєш, коли хтось справді подобається?",
+  "Де було твоє найромантичніше або найзухваліше побачення?",
+  "Яка пісня звучала б у тебе в спальні?",
+  "Що тебе заводить, хоча зовні це зовсім невинна річ?",
+  "Про яке своє бажання тобі ніяково говорити вголос?",
+  "Чи снився тобі хтось так, що потім було ніяково дивитися цій людині в очі?",
+  "Де в тебе найчутливіше місце для поцілунків?",
+  "Що миттєво вбиває для тебе весь настрій?",
+  "Світло увімкнене чи вимкнене, і чому?",
+  "Яку фантазію тобі хотілося б здійснити наступного року?",
+  "Чого тобі частіше бракує в близькості: ніжності, пристрасті чи розмов?",
+  "Що в стосунках для тебе важливіше за секс?",
+  "Який ранок після ночі разом був би для тебе ідеальним?"]},
+ {name:"Про нас", about:"про вашу дружбу, спогади й плани", art:"stars", q:[
+  "Яким було твоє найперше враження про мене?",
+  "У який момент тобі стало ясно, що ми справді близькі друзі?",
+  "Який наш день тобі хотілося б прожити ще раз?",
+  "Яка моя звичка тебе смішить, хоча я про це не здогадуюся?",
+  "Який мій вчинок показав тобі, що на мене можна покластися?",
+  "За що тобі давно хочеться мені подякувати?",
+  "Чого ти навчаєшся поруч зі мною?",
+  "Яка пісня найбільше схожа на нашу дружбу?",
+  "Коли цього року тобі найбільше бракувало моєї підтримки?",
+  "Що ти в мені помічаєш, чого не бачать інші?",
+  "Коли тобі зі мною найспокійніше?",
+  "Який наш спільний провал тепер здається тобі смішним?",
+  "Про що ми говоримо замало?",
+  "Як мені краще підтримувати тебе, коли тобі погано?",
+  "Яку маленьку традицію нам варто почати наступного року?",
+  "Куди тобі хочеться поїхати зі мною насамперед?",
+  "Якими ти уявляєш нас через десять років?",
+  "Яку пригоду нам варто влаштувати вже в січні?",
+  "Яку мою рису тобі хотілося б мати й собі?",
+  "Що ти досі не наважуєшся мені розповісти?",
+  "Що нам варто спробувати разом уперше?",
+  "Яку пораду ти хочеш мені дати, але досі стримуєшся?",
+  "Що ти хочеш пообіцяти мені на наступний рік?",
+  "Яке бажання ми загадаємо на двох опівночі?"]},
+ {name:"Між нами", about:"трохи флірту й романтики", art:"heart", q:[
+  "Чи було між нами щось, що тобі здалося більшим за дружбу?",
+  "Що в мені тобі здається найпривабливішим?",
+  "Чи доводилося тобі мене до когось ревнувати?",
+  "Якби ми сьогодні були на першому побаченні, куди б ми пішли?",
+  "Про що ти думаєш, коли ми довго дивимося одне на одного?",
+  "Коли тобі хотілося обійняти мене довше, ніж зазвичай?",
+  "Чи снилося тобі колись щось про нас?",
+  "Який мій образ запам’ятався тобі найбільше?",
+  "Чи може дружба перерости в кохання, чи краще її берегти?",
+  "Що змінилося б між нами, якби ми поцілувалися?",
+  "Яке моє повідомлення тобі хотілося перечитати?",
+  "Що в мені змушує тебе усміхатися, навіть коли мене немає поруч?",
+  "Якби про нас зняли фільм, це була б комедія, драма чи романтика?",
+  "Чи думали про нас колись, що ми пара, і що ти при цьому відчуваєш?",
+  "Який комплімент ти досі не наважуєшся мені сказати?",
+  "Чого тобі хочеться від цього вечора, якщо зовсім чесно?"]}
+];
+
+const $ = id => document.getElementById(id);
+const KEY = "cup-questions-v4";
+// «Інтимне» (5) спершу вимкнене.
+let s = {on:[0,1,2,3,4,6], people:[], queue:[], pos:0};
+try { s = {...s, ...JSON.parse(localStorage.getItem(KEY))}; } catch {}
+// Нова тема «Між нами» (7) вмикається один раз і для вже збереженої гри.
+if (!s.spark) { s.on = [...s.on, 7]; s.spark = true; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+// Збережена гра могла посилатися на питання, яких уже немає.
+if (s.queue.some(([d,i]) => !DECKS[d]?.q[i])) { s.queue = []; s.pos = 0; }
+
+const star = (x,y,r) => `<path transform="translate(${x} ${y}) scale(${r})" d="M0-1 .26-.36.95-.31.42.14.59.81 0 .45-.59.81-.42.14-.95-.31-.26-.36Z"/>`;
+const ART = {
+ tree: `<path d="M200 48l46 66h-22l44 64h-30l48 70h-74v34h-24v-34h-74l48-70h-30l44-64h-22Z"/>`+star(78,150,13)+star(318,130,15)+star(120,320,14),
+ stars: star(200,72,30)+star(84,140,20)+star(322,165,24)+star(110,295,26)+star(285,318,18)+star(200,340,12),
+ ginger: `<g transform="rotate(14 200 200)"><circle cx="200" cy="110" r="44"/><path d="M168 150h64l62 12a19 19 0 0 1-4 38l-50-4 6 50 26 62a21 21 0 0 1-39 16l-33-60-33 60a21 21 0 0 1-39-16l26-62 6-50-50 4a19 19 0 0 1-4-38Z"/></g>`+star(75,265,13)+star(335,275,13),
+ candle: `<rect x="160" y="170" width="80" height="150" rx="8"/><path d="M200 62c34 40 36 58 32 72a33 33 0 0 1-64 0c-4-16 6-24 14-36 8-10 14-20 18-36Z"/>`+star(90,170,15)+star(312,190,18)+star(95,290,11),
+ heart: `<path d="M200 325C110 255 72 205 72 155c0-42 31-70 67-70 27 0 49 15 61 40 12-25 34-40 61-40 36 0 67 28 67 70 0 50-38 100-128 170Z"/>`,
+ swirl: `<path d="M200 200c14-22 48-6 42 24-7 36-62 42-86 8-29-42 4-104 58-106 70-3 112 66 88 130-28 74-128 92-184 34" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round"/>`+star(100,120,14)+star(310,95,12)
+};
+let bubbles = "";
+for (let i=0;i<70;i++){ // бульбашки ближче до краю чашки
+  const a=i*2.4, r=150+((i*37)%40);
+  bubbles+=`<circle cx="${(200+r*Math.cos(a)).toFixed(1)}" cy="${(200+r*Math.sin(a)).toFixed(1)}" r="${1.2+(i*7%5)*.9}"/>`;
+}
+
+function show(id){ for (const x of ["setup","game","end"]) $(x).hidden = x!==id; scrollTo(0,0); }
+
+function setup(){
+  $("decks").replaceChildren(...DECKS.map((d,i)=>{
+    const l=document.createElement("label"); l.className="deck";
+    l.innerHTML=`<input type="checkbox" ${s.on.includes(i)?"checked":""}><span>${d.name}<small>${d.about}</small></span><b>${d.q.length}</b>`;
+    l.firstChild.onchange=e=>{ s.on=e.target.checked?[...s.on,i]:s.on.filter(x=>x!==i); save(); startLabel(); };
+    return l;
+  }));
+  people(); startLabel();
+  $("resume").hidden = !(s.queue.length && s.pos<s.queue.length);
+  show("setup");
+}
+function startLabel(){
+  $("new").disabled=!s.on.length;
+  $("new").textContent=s.on.length?"Почати гру":"Оберіть хоча б одну тему";
+}
+function people(){
+  $("people").replaceChildren(...s.people.map((n,i)=>{
+    const b=document.createElement("button"); b.textContent=n+"  ×"; b.setAttribute("aria-label","Прибрати: "+n);
+    b.onclick=()=>{ s.people.splice(i,1); save(); people(); };
+    return b;
+  }));
+}
+function addName(){
+  const n=$("name").value.trim(); $("name").value="";
+  if(n){ s.people.push(n); save(); people(); }
+}
+function deal(){
+  addName(); // ім’я, яке вписали, але не натиснули «Додати»
+  const a=s.on.flatMap(d=>DECKS[d].q.map((_,i)=>[d,i]));
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  s.queue=a; s.pos=0; save(); draw();
+}
+function draw(){
+  if(s.pos>=s.queue.length) return show("end");
+  const [d,i]=s.queue[s.pos], t=DECKS[d].q[i];
+  $("q").textContent=t;
+  $("mug").style.setProperty("--fs", (t.length>85?5.1:t.length>60?5.7:6.5)+"cqw");
+  $("foam").innerHTML=`<g fill="#c9a88a" color="#c9a88a" opacity=".17">${ART[DECKS[d].art]}</g><g fill="none" stroke="#c9a88a" opacity=".4">${bubbles}</g>`;
+  $("who").textContent=s.people.length?s.people[s.pos%s.people.length]:"";
+  $("count").textContent=`${s.pos+1} з ${s.queue.length}`;
+  $("back").style.visibility=s.pos?"visible":"hidden";
+  $("skip").style.visibility=s.pos<s.queue.length-1?"visible":"hidden";
+  show("game");
+}
+let turn=0, busy=false;
+function stir(change){
+  if(busy) return; busy=true;
+  $("mug").classList.add("stir");
+  document.querySelector(".drink svg").style.transform=`rotate(${turn+=360}deg)`;
+  setTimeout(()=>{ change(); save(); draw(); $("mug").classList.remove("stir"); busy=false; },240);
+}
+const next=()=>stir(()=>s.pos++);
+$("add").onsubmit=e=>{ e.preventDefault(); addName(); };
+$("new").onclick=deal; $("again").onclick=setup; $("resume").onclick=draw; $("menu").onclick=()=>{ if(!busy) setup(); };
+$("next").onclick=next; $("mug").onclick=next;
+$("back").onclick=()=>stir(()=>s.pos--);
+$("endBack").onclick=()=>{ s.pos=s.queue.length-1; save(); draw(); };
+$("skip").onclick=()=>stir(()=>s.queue.push(...s.queue.splice(s.pos,1)));
+// Екран не гасне, поки ви обговорюєте питання.
+let lock;
+async function awake(){
+  if($("game").hidden || document.hidden || (lock && !lock.released)) return;
+  try { lock = await navigator.wakeLock?.request("screen"); } catch {}
+}
+document.addEventListener("click", awake);
+document.addEventListener("visibilitychange", awake);
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+setup();
+</script>
+</body>
+</html>
